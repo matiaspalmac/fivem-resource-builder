@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.1.1] — 2026-09-04
+
+Self-audit of the builder's own code, matching the pass done on the other two tools.
+
+### Fixed
+- **The installer left stale templates behind.** `copyDirRecursive` merged into the previous
+  install, so a template removed or renamed upstream stayed on disk forever and the skill could
+  still read guidance that no longer ships. `templates/` is now replaced wholesale. Verified by
+  planting a file, reinstalling, and confirming it is gone.
+- **`templates/security.md` presented `cache.ped` as the generic client rule.** `cache` is an ox_lib
+  global; a standalone resource does not have it. Same defect class as the four ox_lib leaks fixed
+  in v1.1.0, just missed on that pass.
+
+### Added
+- **`.github/consistency-check.mjs`, wired into CI.** Catches the two ways this repo actually drifts:
+  a template that SKILL.md stops referencing and quietly goes dead, and an ox_lib global appearing
+  in a section that never mentions ox_lib (so it reads as the standalone rule). The ox check is
+  section-scoped, because the templates legitimately show ox_lib variants under an explicit
+  "On ox_lib" heading. Verified against deliberate breakage: reintroducing the `lib.print.warn`
+  bug from v1.1.0 and unreferencing a template both fail the build.
+
 ## [1.1.0] — 2026-09-04
 
 Re-synced with `fivem-security-audit` v1.2.0. The audit gained ten check families this cycle, so the

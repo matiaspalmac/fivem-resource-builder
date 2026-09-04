@@ -48,6 +48,14 @@ function copyDirRecursive(src, dest) {
     }
 }
 
+// Replace a directory we fully own. Merging on top of the previous install left
+// a template removed or renamed upstream sitting there forever, so the skill
+// could still read guidance that no longer ships.
+function replaceDir(src, dest) {
+    if (fs.existsSync(dest)) fs.rmSync(dest, { recursive: true, force: true });
+    copyDirRecursive(src, dest);
+}
+
 function install() {
     banner();
 
@@ -61,7 +69,7 @@ function install() {
 
     let templateCount = 0;
     if (fs.existsSync(SOURCE_TEMPLATES)) {
-        copyDirRecursive(SOURCE_TEMPLATES, path.join(SKILL_DIR, 'templates'));
+        replaceDir(SOURCE_TEMPLATES, path.join(SKILL_DIR, 'templates'));
         templateCount = fs.readdirSync(SOURCE_TEMPLATES).filter(f => f.endsWith('.md')).length;
     }
 

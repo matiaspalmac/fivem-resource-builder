@@ -46,7 +46,7 @@ Run this before declaring a generated resource done. It mirrors `fivem-security-
 
 ## Client
 - [ ] No unconditional `Wait(0)`; conditional/two-tier sleep
-- [ ] Natives cached per frame (`cache.ped`)
+- [ ] Natives cached per frame (hoist `PlayerPedId()`; on ox_lib, `cache.ped`)
 - [ ] `onResourceStop` restores focus/freeze/cam/tasks, deletes entities, removes zones
 - [ ] `SendNUIMessage` throttled with change detection
 - [ ] **Client KVP holds preferences only** (theme, scale, positions) — never money, permissions,

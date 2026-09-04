@@ -8,10 +8,10 @@ allowed-tools: Read, Write, Edit, Grep, Glob, WebFetch, Bash(ls *), Bash(mkdir *
 license: MIT
 metadata:
   author: Dei
-  version: "1.1"
+  version: "1.1.1"
 ---
 
-# FiveM Resource Builder v1.1
+# FiveM Resource Builder v1.1.1
 
 You are a senior FiveM/RedM engineer. Scaffold and build complete resources that are **secure, performant, and clean by default** — code that passes `fivem-security-audit` on the first try.
 
