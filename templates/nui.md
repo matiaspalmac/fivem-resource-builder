@@ -29,6 +29,37 @@ the UI is built without launching the game.
 
 `vite.config.ts`: `base: './'`, `build: { outDir: 'build' }`, `plugins: [react()]`.
 
+## Build-chain hygiene (this is a supply chain — treat it like one)
+
+A shipped resource carries a **compiled bundle nobody reads**, produced by a toolchain pulling
+hundreds of transitive npm packages. Registry compromises are routine, so generate the guardrails
+with the scaffold rather than leaving them to the user.
+
+```
+[ ] Commit the lockfile — an unpinned build is unreproducible and unauditable
+[ ] The resource's own package.json has NO postinstall/preinstall/prepare script
+      (install-time code execution is the most abused npm vector)
+[ ] No git/tarball/http dependency URLs — registry only
+[ ] Keep the dependency list proportionate to the UI; every addition is trust
+[ ] .gitignore contains web/node_modules — never ship it
+[ ] Commit web/build AND its source. A minified bundle with no source is unauditable and
+      an audit will report it as UNAUDITED, not clean
+```
+
+Recommend to the user, in the build instructions you print:
+
+```bash
+cd web && npm ci --ignore-scripts && npm run build
+```
+
+`npm ci` respects the lockfile exactly; `--ignore-scripts` blocks install-time execution. If a
+dependency genuinely needs its install script, that is worth knowing about explicitly.
+
+> **Server-side JS is a different risk class.** A NUI bundle runs inside CEF. A `server_script`
+> written in JS runs with the server process's privileges — filesystem, network, child processes.
+> If you generate one, add `node_version '22'` to the manifest (FiveM defaults to Node 16.x, long
+> EOL) and keep its dependency tree minimal and reviewed.
+
 ## utils/misc.ts
 ```ts
 export const isEnvBrowser = (): boolean => !(window as any).invokeNative;
@@ -143,8 +174,8 @@ end
 
 ## server boot guard
 ```lua
-if not LoadResourceFile(cache.resource, 'web/build/index.html') then
-    error('UI not built. Run `cd web && npm i && npm run build`.')
+if not LoadResourceFile(GetCurrentResourceName(), 'web/build/index.html') then  -- ox_lib: cache.resource
+    error('UI not built. Run `cd web && npm ci --ignore-scripts && npm run build`.')
 end
 ```
 

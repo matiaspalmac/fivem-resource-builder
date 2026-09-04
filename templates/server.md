@@ -95,21 +95,132 @@ return storage
 - No N+1 (`WHERE id IN (?)` / JOIN). `LIMIT` clamped from input. Index filter columns.
 - Business logic calls `storage.*`; no inline SQL scattered around.
 
-## Permissions / admin (server-side, ACE/bridge)
+## Permissions / admin (server-side, ACE first)
+
+Prefer ACE. A job-string check is not a permission check — anything that can set a job (another
+exploitable event, an admin menu, a DB edit) inherits admin with it.
+
 ```lua
-if not Framework.hasGroup(src, { admin = 0 }) then return end
--- or: if not IsPlayerAceAllowed(src, 'command.myadmin') then return end
+-- PREFERRED: framework-agnostic, unreachable from in-game job/economy logic
+if not IsPlayerAceAllowed(src, 'myresource.admin') then return end
+
+-- Acceptable for job-scoped gameplay actions (being a cop), NOT for admin powers
+if not Framework.hasGroup(src, { police = 0 }) then return end
 ```
 
 ## Startup
+
+Standalone (the default) — no library assumed:
 ```lua
 CreateThread(function()
-    if not lib.checkDependency('oxmysql', '2.4.0') then return end
-    local v = GetResourceMetadata(cache.resource, 'version', 0) or '1.0'
-    lib.print.info(('%s v%s started'):format(cache.resource, v))
+    if GetResourceState('oxmysql') ~= 'started' then
+        print(('[%s] oxmysql is required'):format(GetCurrentResourceName()))
+        return
+    end
+    local name = GetCurrentResourceName()
+    local v = GetResourceMetadata(name, 'version', 0) or '1.0.0'
+    print(('[%s] v%s started'):format(name, v))
 end)
 ```
 
-Hard rules: `source` server-resolved; validate every param (type/range/length/NaN);
-rate-limit every event/callback; mutex every money/item op; prices server-side; proximity
-for world actions; clean source-keyed tables in `playerDropped`; parameterized SQL only.
+On ox_lib, the equivalent is `lib.checkDependency` / `lib.print.info` / `cache.resource` — use those
+only when the project actually has ox_lib.
+
+## Money arithmetic (bound BEFORE you multiply)
+
+`lua54 'yes'` means 64-bit integers that **wrap silently on overflow** — no error, no clamp. A
+validated-positive quantity against a server-authoritative price can still mint money:
+
+```lua
+-- WRONG: every individual check passes and it still mints money
+if type(qty) ~= 'number' or qty < 1 then return end
+local total = item.price * qty          -- large qty wraps the product NEGATIVE
+if Framework.getMoney(src) < total then return end   -- passes: total is negative
+Framework.removeMoney(src, 'bank', total)            -- removing negative ADDS
+
+-- RIGHT: cap the operand, then sanity-check the result
+if type(qty) ~= 'number' or qty ~= qty then return end
+qty = math.floor(qty)
+if qty < 1 or qty > Config.MaxQty then return end     -- hard bound before arithmetic
+local total = item.price * qty
+if total <= 0 or total > Config.MaxTransaction then return end
+```
+
+Always emit both the operand bound and the post-condition guard.
+
+## Connection phase (only when the resource hooks it)
+
+```lua
+AddEventHandler('playerConnecting', function(_, _, deferrals)
+    local src = source
+    deferrals.defer()
+    Wait(0)
+
+    local ids = {}
+    for _, id in ipairs(GetPlayerIdentifiers(src)) do
+        local kind = id:match('^(%w+):')
+        if kind then ids[kind] = id end
+    end
+
+    if not ids.license then
+        deferrals.done('No license identifier.')      -- untraceable identity: reject
+        return
+    end
+
+    -- match MULTIPLE identifiers; a single-identifier ban falls to any spoofer
+    local ok, rows = pcall(MySQL.query.await,
+        'SELECT id FROM bans WHERE license = ? OR discord = ? OR fivem = ? LIMIT 1',
+        { ids.license, ids.discord or '', ids.fivem or '' })
+
+    if not ok then
+        deferrals.done('Auth unavailable, try again shortly.')  -- FAIL CLOSED
+        return
+    end
+    if rows and rows[1] then deferrals.done('Banned.') return end
+
+    deferrals.done()                                   -- every branch terminates
+end)
+```
+Never leave a path without `deferrals.done()` — a missed call hangs that player forever. Never
+interpolate the player-supplied name into `presentCard` unescaped.
+
+## HTTP handlers (only when explicitly asked for)
+
+`SetHttpHandler` serves on the **public game port**, alongside `/info.json`. Generate it as an
+authenticated endpoint or not at all:
+
+```lua
+local TOKEN = GetConvar('myresource_http_token', '')   -- `set`, never `setr`
+
+local function constantEquals(a, b)
+    if #a ~= #b then return false end
+    local diff = 0
+    for i = 1, #a do diff = diff | (a:byte(i) ~ b:byte(i)) end
+    return diff == 0
+end
+
+SetHttpHandler(function(req, res)
+    local auth = req.headers['Authorization'] or ''
+    if TOKEN == '' or not constantEquals(auth, 'Bearer ' .. TOKEN) then
+        res.writeHead(401); res.send('unauthorized'); return
+    end
+    if req.path ~= '/status' then                      -- whitelist paths, never concatenate
+        res.writeHead(404); res.send('not found'); return
+    end
+    res.writeHead(200, { ['Content-Type'] = 'application/json' })
+    res.send(json.encode({ ok = true }))
+end)
+```
+
+## Logging & webhooks
+- Webhook URL from a convar with `set`, used **server-side only**.
+- Log the minimum: a name for a moderation log is defensible, identifier lists and IP addresses
+  usually are not.
+- Bound the volume — one webhook per action per player is a permanent external PII store the
+  operator cannot delete from.
+
+Hard rules: `source` server-resolved; validate every param (type/range/length/NaN); **upper-bound
+every client-influenced quantity before arithmetic and sanity-check the result**; rate-limit every
+event/callback; mutex every money/item op; prices server-side; proximity for world actions; clean
+source-keyed tables in `playerDropped`; parameterized SQL only; ACE for admin, not job strings;
+no unbounded loop driven by client input (one server thread — it hangs, it does not slow).

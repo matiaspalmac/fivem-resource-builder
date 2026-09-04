@@ -59,7 +59,11 @@ shared_scripts {
 client_script 'client/init.lua'   -- ONE entrypoint; it require()s the rest
 server_script 'server/init.lua'   -- or server_scripts { '@oxmysql/lib/MySQL.lua', 'server/init.lua' }
 
-ui_page 'web/build/index.html'    -- only if UI
+ui_page 'web/build/index.html'          -- only if UI
+nui_callback_strict_mode 'true'         -- only if UI; REQUIRED, not optional
+
+-- node_version '22'              -- REQUIRED if this resource ships server-side JS.
+                                  -- FiveM's server runtime defaults to Node 16.x, long EOL.
 
 files {
     'web/build/index.html',       -- only if UI
@@ -86,6 +90,26 @@ files {
 - NEVER wildcard *executable* script blocks (`client_scripts { 'client/*.lua' }`); use
   the single `init.lua` entrypoint + `files{}` (the latter is fine — those are loaded by
   require, not executed).
-- Sensitive config (webhooks, keys) only server-side.
+- Sensitive config (webhooks, keys) only server-side, and read from a convar with `set`.
+  **Never `setr`** — that replicates the value to every client, readable from the F8 console.
+- `nui_callback_strict_mode 'true'` whenever there is a `ui_page`. Not optional.
+- `node_version '22'` whenever the resource ships server-side JavaScript.
 - Omit any block the resource does not use.
 - `.luarc.json` always present (see `templates/architecture.md`).
+
+## Target build: Legacy vs GTA V Enhanced
+
+Ask which build the server runs when it matters; when unknown, generate code that works on both.
+
+```lua
+-- game 'gta5' covers both builds. Differences that affect generated code:
+```
+- **Pure mode is always on** under Enhanced and cannot be disabled — do not generate client
+  files that assume modified client assets.
+- **Resource builders are unsupported** under Enhanced. Ship a prebuilt `web/build`, never a
+  runtime build step. (The generated Vite setup already builds ahead of time — keep it that way.)
+- **State bag callbacks only fire when the entity exists**, and replicated values must be set
+  explicitly. Do not generate a handler that assumes it fires for a not-yet-streamed entity.
+- **Escrow has not shipped on Enhanced** — do not generate an `escrow_ignore` block for a resource
+  targeting it.
+- C# resources need .NET 10; Mono-compiled assemblies will not load.

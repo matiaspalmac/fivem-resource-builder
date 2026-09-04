@@ -69,10 +69,41 @@ local function pushHud(state)                 -- change detection
 end
 ```
 
+## Client storage: preferences only (KVP)
+
+Client KVP lives on the player's own disk and the player can edit it. It is a preferences store,
+never a boundary.
+
+```lua
+-- OK: local preferences
+SetResourceKvp('myres_prefs', json.encode({ theme = 'dark', scale = 1.0, x = 20, y = 40 }))
+
+-- NEVER: the player can flip any of these
+-- SetResourceKvp('myres_vip', 'true')
+-- SetResourceKvp('myres_cooldown', tostring(os.time()))
+```
+Authoritative state — money, permissions, purchases, cooldowns, "already claimed" markers — lives
+server-side. The server must never read a client KVP value back and trust it.
+
+## Shared state: statebags, set server-side
+
+Generated code must survive `sv_stateBagStrictMode true`, where only the server may write replicated
+state. So the client reads; the server writes.
+
+```lua
+-- client: read only
+local isOnDuty = LocalPlayer.state.onDuty
+
+-- server: the only writer for anything that matters
+Player(src).state:set('onDuty', true, true)
+```
+A change handler that acts on sensitive state must check `replicated` and ignore client-originated
+writes. On Enhanced, handlers only fire when the entity actually exists — do not assume otherwise.
+
 ## onResourceStop cleanup (MANDATORY when client mutates game state)
 ```lua
 AddEventHandler('onResourceStop', function(res)
-    if res ~= cache.resource then return end
+    if res ~= GetCurrentResourceName() then return end   -- ox_lib: cache.resource
     SetNuiFocus(false, false)
     local ped = PlayerPedId()
     FreezeEntityPosition(ped, false)

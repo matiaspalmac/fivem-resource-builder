@@ -17,7 +17,8 @@ local framework =
     GetResourceState('ND_Core') == 'started' and 'nd' or 'standalone'
 
 if framework == 'standalone' then
-    lib.print.warn('no framework detected; running standalone')
+    -- plain print: this branch is exactly the one where no library is guaranteed
+    print(('[%s] no framework detected; running standalone'):format(GetCurrentResourceName()))
 end
 
 shared.framework = framework

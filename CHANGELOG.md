@@ -1,5 +1,47 @@
 # Changelog
 
+## [1.1.0] — 2026-09-04
+
+Re-synced with `fivem-security-audit` v1.2.0. The audit gained ten check families this cycle, so the
+claim that "pass this checklist and the audit scores 100" had quietly stopped being true. This
+release makes it true again and fixes three internal inconsistencies found while checking.
+
+### Fixed (the builder was contradicting itself)
+- **`nui_callback_strict_mode 'true'` was required by the security checklist but absent from the
+  manifest template** — the builder generated manifests that failed its own checklist.
+- **Standalone templates used ox_lib APIs.** The server "Startup" snippet called
+  `lib.checkDependency` / `lib.print.info` / `cache.resource`, and the client `onResourceStop`
+  used `cache.resource`, inside templates that declare standalone as the default. Replaced with
+  `GetResourceState` / `GetCurrentResourceName` / `print`, with the ox_lib equivalents noted.
+- `bin/install.js` hardcoded "v1.0" in the banner; it now reads `package.json`.
+- `examples/README.md` claimed the fixture is "what the skill produces". It is a flat teaching
+  example while the templates scaffold a module architecture — the scope is now stated plainly.
+
+### Added to generated code
+- **Bounded arithmetic.** `lua54` integers wrap silently on overflow, so a validated-positive
+  quantity against a server-authoritative price can still mint money (the product wraps negative and
+  removing a negative amount adds). Templates now emit an operand cap *and* a post-condition guard;
+  `examples/sample_shop` demonstrates both with a `Config.MaxTransaction` ceiling.
+- **ACE over job strings for admin.** A job check is not a permission check — anything that can set
+  a job inherits admin with it.
+- **Connection phase / deferrals template**: reject on missing `license`, multi-identifier ban
+  lookups, `deferrals.done()` on every branch including DB-error paths, fail closed.
+- **HTTP handler template**: `SetHttpHandler` serves on the public game port, so generated handlers
+  are authenticated (constant-time bearer compare, whitelisted paths, no `request.address` trust).
+- **Client KVP guidance**: preferences only; authoritative state stays server-side.
+- **Statebag-strict-safe state**: the server writes, the client reads, so generated resources
+  survive `sv_stateBagStrictMode true`.
+- **Build-chain hygiene in the NUI template**: commit the lockfile, no install scripts, no git/http
+  dependency URLs, gitignore `node_modules`, ship source alongside the bundle, and build with
+  `npm ci --ignore-scripts`.
+- **`node_version '22'`** for server-side JS (FiveM defaults to Node 16.x, long EOL).
+- **Secrets**: `set` convars, never `setr` — `setr` replicates to every client and is readable from
+  the F8 console. Applies to webhooks and Discord bot tokens alike.
+- **Player-data minimization** for logging and webhooks; capture uploads proxied server-side.
+- **GTA V Enhanced awareness**: always-on pure mode, unsupported resource builders, statebag
+  callback semantics, no escrow yet, .NET 10 for C#.
+- New resource-type playbook rows: whitelist/queue, logging/report, HTTP/API.
+
 ## [1.0.0] — 2026-06-21
 
 First release. Claude Code skill that scaffolds secure-by-default FiveM/RedM resources. Optimized for Opus 4.8.
