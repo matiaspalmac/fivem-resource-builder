@@ -10,6 +10,13 @@ const PKG_ROOT = path.join(__dirname, '..');
 const SOURCE_SKILL = path.join(PKG_ROOT, 'SKILL.md');
 const SOURCE_TEMPLATES = path.join(PKG_ROOT, 'templates');
 
+let VERSION = '';
+try {
+    VERSION = require(path.join(PKG_ROOT, 'package.json')).version;
+} catch (_) {
+    VERSION = 'unknown';
+}
+
 const CYAN = '\x1b[36m';
 const GREEN = '\x1b[32m';
 const YELLOW = '\x1b[33m';
@@ -19,11 +26,15 @@ const DIM = '\x1b[2m';
 const RESET = '\x1b[0m';
 
 function banner() {
+    const title = 'FiveM Resource Builder - Claude Code';
+    const sub = `v${VERSION} by Dei`;
+    const width = title.length + 4;
+    const pad = (s) => s + ' '.repeat(Math.max(0, width - s.length - 2));
     console.log('');
-    console.log(`${CYAN}${BOLD}  ╔══════════════════════════════════════╗${RESET}`);
-    console.log(`${CYAN}${BOLD}  ║ FiveM Resource Builder - Claude Code ║${RESET}`);
-    console.log(`${CYAN}${BOLD}  ║         v1.0 by Dei                  ║${RESET}`);
-    console.log(`${CYAN}${BOLD}  ╚══════════════════════════════════════╝${RESET}`);
+    console.log(`${CYAN}${BOLD}  ╔${'═'.repeat(width)}╗${RESET}`);
+    console.log(`${CYAN}${BOLD}  ║ ${pad(title)} ║${RESET}`);
+    console.log(`${CYAN}${BOLD}  ║ ${pad(sub)} ║${RESET}`);
+    console.log(`${CYAN}${BOLD}  ╚${'═'.repeat(width)}╝${RESET}`);
     console.log('');
 }
 

@@ -30,7 +30,13 @@ RegisterNetEvent('sample_shop:buy', function(itemId, qty)
         locks[src] = nil return
     end
 
+    -- Bounded arithmetic: qty is already capped at Config.MaxQty above, and the result is
+    -- sanity-checked. lua54 integers wrap silently on overflow, so a positive qty against a
+    -- server-authoritative price can still produce a negative total — and removing a negative
+    -- amount adds money. Check the operand AND the result.
     local total = item.price * qty
+    if total <= 0 or total > Config.MaxTransaction then locks[src] = nil return end
+
     if not RemoveMoney(src, total) then locks[src] = nil return end
     GiveItem(src, itemId, qty)
     locks[src] = nil

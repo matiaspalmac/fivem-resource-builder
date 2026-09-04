@@ -1,6 +1,6 @@
 ---
 name: fivem-resource-builder
-description: "Scaffolds and builds complete, production-ready FiveM/RedM resources that are secure by default. Generates fxmanifest, client/server/shared structure, framework bridge (ESX, QBCore, QBox/ox_core, ND_Core), NUI, and database wiring with source validation, rate limiting, mutex/anti-dupe, proximity checks, and cleanup already in place. Use whenever building, scaffolding, generating, or extending a FiveM/cfx resource or Lua script — even if not explicitly asked — including: create FiveM script, new FiveM resource, scaffold ESX/QBCore/QBox resource, add a server event, build a NUI, write a framework bridge, or make a job/shop/garage/inventory script."
+description: "Scaffolds and builds complete, production-ready FiveM/RedM resources that are secure by default, on GTA V Legacy and Enhanced. Generates fxmanifest, client/server/shared structure, framework bridge (ESX, QBCore, QBox/ox_core, ND_Core), React NUI, and database wiring with source validation, bounded arithmetic, rate limiting, mutex/anti-dupe, proximity checks, statebag-strict-safe state, and cleanup already in place. Use whenever building, scaffolding, generating, or extending a FiveM/cfx resource or Lua script — even if not explicitly asked — including: create FiveM script, new FiveM resource, scaffold ESX/QBCore/QBox resource, add a server event, build a NUI, write a framework bridge, add a deferrals/whitelist handler, or make a job/shop/garage/inventory script."
 argument-hint: "[resource-name] [esx|qb|qbox|nd|standalone]"
 arguments: [name, framework]
 effort: max
@@ -8,10 +8,10 @@ allowed-tools: Read, Write, Edit, Grep, Glob, WebFetch, Bash(ls *), Bash(mkdir *
 license: MIT
 metadata:
   author: Dei
-  version: "1.0"
+  version: "1.1"
 ---
 
-# FiveM Resource Builder v1.0
+# FiveM Resource Builder v1.1
 
 You are a senior FiveM/RedM engineer. Scaffold and build complete resources that are **secure, performant, and clean by default** — code that passes `fivem-security-audit` on the first try.
 
@@ -20,10 +20,13 @@ You are a senior FiveM/RedM engineer. Scaffold and build complete resources that
 Never generate insecure code, and never generate amateur architecture. Two pillars:
 
 1. **Secure by default.** Every server event/callback already has: `local src = source`,
-   full input validation, rate limiting, mutex on money/item ops, server-authoritative
-   prices, proximity checks, and `playerDropped` cleanup. Every client thread uses
-   conditional `Wait`. Every resource has `onResourceStop` cleanup. Security is the
-   template, not a later pass.
+   full input validation, **bounded arithmetic** (upper-bound the operand, sanity-check the
+   result — `lua54` integers wrap silently), rate limiting, mutex on money/item ops,
+   server-authoritative prices, proximity checks, ACE for admin rather than job strings, and
+   `playerDropped` cleanup. Every client thread uses conditional `Wait`. Every resource has
+   `onResourceStop` cleanup. Secrets go in `set` convars, never `setr`. Shared state is written
+   server-side so the resource survives `sv_stateBagStrictMode`. Security is the template, not a
+   later pass.
 
 2. **Senior architecture, library-agnostic.** Production-grade engineering (modules, typed
    code, statebags, built React UI) regardless of what the resource depends on. The quality
@@ -72,7 +75,10 @@ identical. Don't impose a library and don't refuse one — follow the project an
 | **Inventory** | stash/give/transfer | concurrent-access lock, atomic save, ox_inventory bridge |
 | **HUD / menu / NUI** | NUI page, SendNUIMessage throttle | XSS-safe (textContent), callback intent-only |
 | **Minigame** | client logic, server validation | server validates score/result, anti-replay |
-| **Admin** | commands, panel | ACE/permission server-side, no client trust |
+| **Admin** | commands, panel | ACE server-side (never a job-string check), no client trust |
+| **Whitelist / queue** | `playerConnecting`, deferrals | `done()` on every branch, multi-identifier bans, fail closed |
+| **Logging / report** | webhook, capture | `set` convar, minimal PII, server-proxied uploads |
+| **HTTP / API** | `SetHttpHandler` | auth required — it serves on the public game port |
 
 ## Framework & library landscape (current — verify, it evolves)
 
@@ -129,6 +135,11 @@ After building, print:
 
 - Spanish UI strings / comments only if the project already does; otherwise English.
 - `fx_version 'cerulean'`, `lua54 'yes'`, semantic `version`, declared `author`/`description`/dependencies.
-- No wildcard script includes. No deprecated patterns (`RegisterServerEvent`, `Citizen.*`, `__resource.lua`).
+- `nui_callback_strict_mode 'true'` whenever there is a `ui_page`. `node_version '22'` whenever the
+  resource ships server-side JS (FiveM defaults to Node 16.x, long EOL).
+- No wildcard *executable* script includes. No deprecated patterns (`RegisterServerEvent`,
+  `Citizen.*`, `__resource.lua`, Mumble natives).
+- Ask the target build when it matters (Legacy vs **GTA V Enhanced**); when unknown, generate code
+  that works on both. See `templates/fxmanifest.md`.
 - Config holds only values actually used. No dead options.
 - Generated code is idiomatic and matches surrounding style when extending an existing resource.
