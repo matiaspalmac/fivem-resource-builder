@@ -8,4 +8,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node .github/validate.mjs
+      - name: Validate skill frontmatter and package
+        run: node .github/validate.mjs
+
+      - name: Validate template consistency
+        run: node .github/consistency-check.mjs
