@@ -31,8 +31,9 @@ callback.register('shop:buy', function(source, itemId, qty)
     local src = source
     if not rateLimit(src, 'buy', 1) then return false end
     if type(itemId) ~= 'string' or #itemId > 32 then return false end
-    if type(qty) ~= 'number' or qty ~= qty or qty < 1 or qty > Config.MaxQty then return false end
+    if type(qty) ~= 'number' or qty ~= qty then return false end   -- NaN (inf fails the cap below)
     qty = math.floor(qty)
+    if qty < 1 or qty > Config.MaxQty then return false end         -- bound BEFORE arithmetic
 
     if locks[src] then return false end                 -- mutex (anti race/dupe)
     locks[src] = true
@@ -46,6 +47,9 @@ callback.register('shop:buy', function(source, itemId, qty)
     end
 
     local total = item.price * qty
+    if total <= 0 or total > Config.MaxTransaction then            -- post-condition guard (lua54 wraps)
+        locks[src] = nil return false
+    end
     if not Framework.removeMoney(src, 'bank', total) then locks[src] = nil return false end
     Framework.giveItem(src, itemId, qty)                -- atomic: deduct then give
     locks[src] = nil
@@ -68,7 +72,34 @@ names rejected), `pcall`-wrapped (a handler error won't crash), and the client g
 response. Use a plain `RegisterNetEvent` only for true fire-and-forget; still
 `local src = source` + validate.
 
-Server-only internal events: guard `if source ~= 65535 then return end`.
+Server-only internal events: register them with `AddEventHandler`, never `RegisterNetEvent` — that
+is what keeps clients out. (`if source ~= 65535 then return end` is the CLIENT-side guard for a
+handler only the server should fire; on the server it is meaningless.)
+
+**Asking the client (server -> client callback).** Key the pending reply by the target AND a request
+id, and reject replies from anyone else — a reply is just a net event any client can send:
+
+```lua
+local pending, nextId = {}, 0
+
+local function askClient(target, name, cb)
+    nextId = nextId + 1
+    local key = ('%d:%d'):format(target, nextId)
+    pending[key] = cb
+    SetTimeout(10000, function() pending[key] = nil end)
+    TriggerClientEvent('myres:ask', target, name, nextId)
+end
+
+RegisterNetEvent('myres:answer', function(requestId, ...)
+    local src = source
+    if math.type(requestId) ~= 'integer' then return end
+    local key = ('%d:%d'):format(src, requestId)      -- only the asked player can match
+    local cb = pending[key]
+    if not cb then return end
+    pending[key] = nil
+    cb(...)                                           -- still client input: never authorize on it
+end)
+```
 
 ## DB layer (module, parameterized, non-blocking)
 
@@ -92,7 +123,10 @@ end
 return storage
 ```
 - Parameterized always (`?`/`:named`) — never concatenation (SQLi).
-- No N+1 (`WHERE id IN (?)` / JOIN). `LIMIT` clamped from input. Index filter columns.
+- No N+1: one `?` per value (`('?,'):rep(#ids):sub(1, -2)` built from the COUNT, values bound) or a
+  JOIN. `LIMIT` clamped from input. Index filter columns.
+- Table keys never reach SQL — `JSON_EXTRACT(col, "$.' .. key .. '")` is injectable even with every
+  value bound. Bind the path (`JSON_EXTRACT(col, ?)`) and whitelist the key.
 - Business logic calls `storage.*`; no inline SQL scattered around.
 
 ## Permissions / admin (server-side, ACE first)
