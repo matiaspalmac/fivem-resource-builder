@@ -1,5 +1,36 @@
 # Changelog
 
+
+## [1.2.0] — 2026-10-11
+
+Re-sync with `fivem-security-audit` v1.3.0, which re-verified every platform claim against the
+FXServer source. Two of this skill's rules were wrong and one template contradicted its own
+checklist.
+
+### Fixed
+- **`source ~= 65535` was prescribed for server-only events.** It is a client-side guard; on the
+  server, the protection is registering with `AddEventHandler`. Fixed in the checklist and in
+  `templates/server.md`.
+- **The `shop:buy` skeleton in `templates/server.md` omitted the post-condition guard** the checklist
+  requires (`total <= 0 or total > Config.MaxTransaction`). Code generated from it failed its own
+  checklist. The sample shop already had it.
+- **`node_version '22'` was justified with "FiveM defaults to Node 16".** Current artifacts run all
+  server JS on a bundled Node 22 and ignore the directive; it is kept only for pre-2026 artifacts.
+- Templates are referenced through `${CLAUDE_SKILL_DIR}`, so they resolve when the build runs inside
+  the user's project.
+- The N+1 guidance now builds one `?` per value instead of implying `IN (?)` takes a list.
+
+### Added
+- Checklist parity with audit 1.11/1.25/1.26: server-to-client callback replies bound to the asked
+  player (with a template), internal and txAdmin events never net-registered, `GetInvokingResource()`
+  semantics, Enhanced id reuse.
+- Infinity checks, `source` after a yield, table-key whitelisting, self-targeting, anchored Lua
+  patterns, claim-before-yield for shared loot/stock, grants for opened inventories, spawns from
+  owned data only, JSON-path SQLi.
+- Sandbox-aware output: suggest `add_convar_permission` for secret convars; never ask for
+  `add_unsafe_*` or cross-resource `add_filesystem_permission`.
+- Discord `allowed_mentions`, no secrets in replicated state or `sets`.
+
 ## [1.1.1] — 2026-09-04
 
 Self-audit of the builder's own code, matching the pass done on the other two tools.
