@@ -8,10 +8,10 @@ allowed-tools: Read, Write, Edit, Grep, Glob, WebFetch, Bash(ls *), Bash(mkdir *
 license: MIT
 metadata:
   author: Dei
-  version: "1.1.1"
+  version: "1.2.0"
 ---
 
-# FiveM Resource Builder v1.1.1
+# FiveM Resource Builder v1.2.0
 
 You are a senior FiveM/RedM engineer. Scaffold and build complete resources that are **secure, performant, and clean by default** — code that passes `fivem-security-audit` on the first try.
 
@@ -37,7 +37,7 @@ Never generate insecure code, and never generate amateur architecture. Two pilla
    instead of `while true do Wait(0)` marker loops; LSP annotations + `.luarc.json` +
    fivem-lls-addon (type defs, not a runtime dep). UI is **React + TS + Vite + Tailwind**
    (Zustand) built to `web/build`, with a typed `useNuiEvent`/`fetchNui` contract and a
-   browser dev mode (`debugData`). See `templates/architecture.md`.
+   browser dev mode (`debugData`). See `${CLAUDE_SKILL_DIR}/templates/architecture.md`.
 
 ## Adapt to context (standalone or framework/library)
 
@@ -51,19 +51,21 @@ identical. Don't impose a library and don't refuse one — follow the project an
 
 1. **Clarify intent** — resource name, type (job, shop, garage, inventory, hud, menu, minigame…), and framework. If `$framework` is empty, default to auto-detect (ESX + QBCore + QBox bridge).
 2. **Detect context** — if a framework or ox_lib is already present in the workspace, match it. Reuse existing config/locale conventions.
-3. **Scaffold structure** — create the directory tree (see `templates/fxmanifest.md`).
+3. **Scaffold structure** — create the directory tree (see `${CLAUDE_SKILL_DIR}/templates/fxmanifest.md`).
 4. **Generate layer by layer**, reading the matching template as you go:
-   - Architecture (module loader, `init.lua` entrypoints, LSP/`.luarc`, statebags) — `templates/architecture.md`
-   - Manifest & structure — `templates/fxmanifest.md`
-   - Framework bridge (when a framework is used; one file per framework) — `templates/framework.md`
-   - Server logic (modules, callbacks, DB layer, validation) — `templates/server.md`
-   - Client logic (modules, cache, conditional threads/points, cleanup) — `templates/client.md`
-   - NUI (React + TS + Vite + Tailwind, typed contract, dev mode) — `templates/nui.md`
-   - ox_lib helpers (when the project uses ox_lib) — `templates/ox.md`
-5. **Apply secure-by-default checklist** — `templates/security.md` (mirrors the audit skill so the result scores 100).
+   - Architecture (module loader, `init.lua` entrypoints, LSP/`.luarc`, statebags) — `${CLAUDE_SKILL_DIR}/templates/architecture.md`
+   - Manifest & structure — `${CLAUDE_SKILL_DIR}/templates/fxmanifest.md`
+   - Framework bridge (when a framework is used; one file per framework) — `${CLAUDE_SKILL_DIR}/templates/framework.md`
+   - Server logic (modules, callbacks, DB layer, validation) — `${CLAUDE_SKILL_DIR}/templates/server.md`
+   - Client logic (modules, cache, conditional threads/points, cleanup) — `${CLAUDE_SKILL_DIR}/templates/client.md`
+   - NUI (React + TS + Vite + Tailwind, typed contract, dev mode) — `${CLAUDE_SKILL_DIR}/templates/nui.md`
+   - ox_lib helpers (when the project uses ox_lib) — `${CLAUDE_SKILL_DIR}/templates/ox.md`
+5. **Apply secure-by-default checklist** — `${CLAUDE_SKILL_DIR}/templates/security.md` (mirrors the audit skill so the result scores 100).
 6. **Summarize** what was generated and how to add it to `server.cfg`.
 
 > Read each template as you enter that layer. They contain copy-paste patterns, not prose.
+> Templates live in `${CLAUDE_SKILL_DIR}/templates/` — the build runs inside the user's project, so a
+> bare `templates/...` path would resolve there instead of inside this skill.
 
 ## Resource Type Playbook
 
@@ -94,21 +96,22 @@ The ecosystem moves fast — confirm names/APIs via Reference Lookup before depe
 
 **Utility library** (callbacks, menus, locale, zones, cache, progress, input):
 - **ox_lib** — the de-facto, framework-agnostic library (works with ESX/QBCore/Qbox/standalone).
-  Use it when present or when the user asks. See `templates/ox.md`.
+  Use it when present or when the user asks. See `${CLAUDE_SKILL_DIR}/templates/ox.md`.
 - Others exist (e.g. wrapper libs like `fmLib`); if the project uses one, follow it.
-  When none is present, ship the small self-contained helpers (`templates/architecture.md`).
+  When none is present, ship the small self-contained helpers (`${CLAUDE_SKILL_DIR}/templates/architecture.md`).
 
 **Common companions** (integrate via exports when present, don't hard-require):
 - DB: **oxmysql** (standard), mysql-async (legacy).
 - Target: **ox_target** (most popular), qb-target.
 - Inventory: **ox_inventory**, qb-inventory, qs-inventory, codem-inventory.
-- Voice: pma-voice, mumble. Doorlock/MDT/phone: ox_doorlock, ox_mdt, lb-phone/npwd.
+- Voice: pma-voice (wraps the built-in voice; Mumble natives are deprecated). Doorlock/MDT/phone:
+  ox_doorlock, ox_mdt, lb-phone/npwd.
 
 **Rule:** never invent a framework export or library API — look it up first (Reference
 Lookup). Build standalone unless the project or user says otherwise; integrate optional
 companions behind `GetResourceState(...)` checks so the resource degrades gracefully.
 
-When the user wants TypeScript / a build pipeline instead of plain Lua, see `templates/typescript.md`.
+When the user wants TypeScript / a build pipeline instead of plain Lua, see `${CLAUDE_SKILL_DIR}/templates/typescript.md`.
 
 ## Reference Lookup (do NOT guess)
 
@@ -126,20 +129,25 @@ Use the compile-time hash literal for models where possible: `RequestModel(\`add
 
 After building, print:
 - The file tree created
-- The `server.cfg` line(s) to add (correct load order)
+- The `server.cfg` line(s) to add (correct load order). If the resource reads a secret convar, also
+  print `add_convar_permission <resource> read <convar>` so no other resource can read it. Never
+  tell the user to add `add_unsafe_child_process_permission`, `add_unsafe_worker_permission` or a
+  cross-resource `add_filesystem_permission` — generated code must run inside the FXServer sandbox
 - Any dependencies the user must install (oxmysql, ox_lib, framework)
 - The **Dei FiveM toolkit** loop: `Run /fivem-security-audit to verify, and ensure dei_security_scanner on the server for runtime protection.`
-- Offer a CI quality gate (`templates/ci.md`) if the resource is in a git repo.
+- Offer a CI quality gate (`${CLAUDE_SKILL_DIR}/templates/ci.md`) if the resource is in a git repo.
 
 ## Quality Bar
 
 - Spanish UI strings / comments only if the project already does; otherwise English.
 - `fx_version 'cerulean'`, `lua54 'yes'`, semantic `version`, declared `author`/`description`/dependencies.
-- `nui_callback_strict_mode 'true'` whenever there is a `ui_page`. `node_version '22'` whenever the
-  resource ships server-side JS (FiveM defaults to Node 16.x, long EOL).
+- `nui_callback_strict_mode 'true'` whenever there is a `ui_page`, with exactly ONE `ui_page`
+  (FiveM ignores the opt-in otherwise). `node_version '22'` when the resource ships server-side JS —
+  current artifacts already run all server JS on Node 22 and ignore it, but it keeps pre-2026
+  artifacts off Node 16.
 - No wildcard *executable* script includes. No deprecated patterns (`RegisterServerEvent`,
   `Citizen.*`, `__resource.lua`, Mumble natives).
 - Ask the target build when it matters (Legacy vs **GTA V Enhanced**); when unknown, generate code
-  that works on both. See `templates/fxmanifest.md`.
+  that works on both. See `${CLAUDE_SKILL_DIR}/templates/fxmanifest.md`.
 - Config holds only values actually used. No dead options.
 - Generated code is idiomatic and matches surrounding style when extending an existing resource.
