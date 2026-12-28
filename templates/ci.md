@@ -11,9 +11,9 @@ jobs:
   luacheck:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: FiveM Lua lint
-        uses: GoatG33k/fivem-lua-lint-action@master
+        uses: GoatG33k/fivem-lua-lint-action@9c0ba4c593d765b253615f8856c7ed2162258d39 # v1
 ```
 
 ## .luacheckrc (FiveM globals so luacheck doesn't false-positive)
@@ -37,6 +37,7 @@ read_globals = {
 ```
 
 Notes:
+- Third-party actions are pinned to a commit: a moving branch lets its owner run new code in your CI.
 - The FiveM backtick hash syntax (`` `adder` ``) is NOT understood by luacheck — use `GetHashKey('adder')` in code that is linted, or add the file to `exclude_files`.
 - Commit built NUI output (or build in CI) so `files {}` always references existing chunks — a missing hashed chunk after a bundler upgrade is the classic "white screen in prod".
 

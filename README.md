@@ -22,7 +22,7 @@ Most generators hand you an empty skeleton and wish you luck. This one writes th
 
 - `source` resolved on the server, never sent by the client
 - Input validated for type, range, length and NaN
-- **Bounded arithmetic** — quantities capped *before* they are multiplied and totals sanity-checked afterwards, because `lua54` integers wrap silently and a validated-positive quantity can still mint money
+- **Bounded arithmetic** — quantities capped *before* they are multiplied and totals sanity-checked afterwards, because integers wrap silently and a validated-positive quantity can still mint money
 - Rate limits and anti-dupe mutexes on money and item events
 - Prices read from server config, not from the NUI
 - Proximity checks on world actions
@@ -39,8 +39,8 @@ is kept in sync with the audit's checks, not written once and left to drift.
 
 | Layer | What it generates |
 |-------|-------------------|
-| Manifest | `cerulean`, `lua54`, explicit file list, declared dependencies, `nui_callback_strict_mode`, `node_version` |
-| Framework | auto-detect bridge for ESX, QBCore, QBox (ox_core), ND_Core, standalone |
+| Manifest | `cerulean`, explicit file list, declared dependencies, `nui_callback_strict_mode`, `node_version` |
+| Framework | auto-detect bridge for ESX, QBCore, Qbox (`qbx_core`), ox_core, ND_Core, standalone |
 | Server | validated events, bounded arithmetic, parameterized SQL, ACE permissions |
 | Client | two-tier threads, cached natives, preferences-only KVP, full cleanup |
 | Connection | deferrals that terminate on every branch, multi-identifier bans, fail-closed whitelists |
@@ -51,7 +51,7 @@ is kept in sync with the audit's checks, not written once and left to drift.
 
 It looks up real natives, framework exports and model hashes instead of guessing them.
 
-Frameworks: ESX Legacy, QBCore, QBox (ox_core), ND_Core, ox_lib, standalone, and RedM (VORP, RSG, RedEM).
+Frameworks: ESX Legacy, QBCore, Qbox (`qbx_core`), ox_core, ND_Core, ox_lib, standalone, and RedM (VORP, RSG, RedEM).
 
 Builds: GTA V **Legacy and Enhanced**. Where the two differ — always-on pure mode, unsupported resource builders, state bag callback semantics — the generated code works on both unless you say which one you are on.
 

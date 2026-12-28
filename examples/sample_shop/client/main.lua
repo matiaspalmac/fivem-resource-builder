@@ -2,7 +2,7 @@
 CreateThread(function()
     while true do
         local sleep = 1000
-        local coords = GetEntityCoords(cache and cache.ped or PlayerPedId())
+        local coords = GetEntityCoords(PlayerPedId())
         local dist = #(coords - Config.ShopCoords)
         if dist < 20.0 then
             sleep = 0

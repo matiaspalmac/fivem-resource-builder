@@ -14,7 +14,7 @@ resource_name/
     server/index.ts
   web/                 -- NUI app (Vite)
     src/...
-  dist/                -- built output (gitignored)
+  dist/                -- built output (must ship with the resource)
     client.js
     server.js
 ```
@@ -24,7 +24,6 @@ resource_name/
 ```lua
 fx_version 'cerulean'
 game 'gta5'
-lua54 'yes'
 author 'Dei'
 version '1.0.0'
 
@@ -32,6 +31,7 @@ client_scripts { 'dist/client.js' }
 server_scripts { 'dist/server.js' }
 
 ui_page 'web/dist/index.html'
+nui_callback_strict_mode 'true'
 files { 'web/dist/index.html', 'web/dist/assets/*' }
 ```
 
@@ -50,6 +50,8 @@ files { 'web/dist/index.html', 'web/dist/assets/*' }
 ```
 
 For NUI dev HMR: during `vite`, set `ui_page` to the dev server URL so the in-game CEF reloads instantly.
+Local only. Restore the built path before committing: a released `ui_page` pointing at a URL runs
+whatever that host serves on every client.
 
 ## Typed natives
 

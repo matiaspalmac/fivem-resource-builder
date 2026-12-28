@@ -97,8 +97,9 @@ local isOnDuty = LocalPlayer.state.onDuty
 -- server: the only writer for anything that matters
 Player(src).state:set('onDuty', true, true)
 ```
-A change handler that acts on sensitive state must check `replicated` and ignore client-originated
-writes. On Enhanced, handlers only fire when the entity actually exists — do not assume otherwise.
+A change handler that acts on sensitive state must check its 4th argument, `source`: `0` is the server,
+anything else is the player who wrote it. Do not use `replicated` for this, it is `true` for server
+writes too. On Enhanced, handlers only fire when the entity actually exists — do not assume otherwise.
 
 ## onResourceStop cleanup (MANDATORY when client mutates game state)
 ```lua

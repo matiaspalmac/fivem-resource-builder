@@ -39,7 +39,6 @@ resource_name/
 ```lua
 fx_version 'cerulean'
 use_experimental_fxv2_oal 'yes'
-lua54 'yes'
 game 'gta5'                       -- 'rdr3' for RedM
 
 name 'resource_name'
@@ -62,8 +61,8 @@ server_script 'server/init.lua'   -- or server_scripts { '@oxmysql/lib/MySQL.lua
 ui_page 'web/build/index.html'          -- only if UI
 nui_callback_strict_mode 'true'         -- only if UI; REQUIRED, not optional
 
--- node_version '22'              -- REQUIRED if this resource ships server-side JS.
-                                  -- FiveM's server runtime defaults to Node 16.x, long EOL.
+-- node_version '22'              -- if this resource ships server-side JS. Current artifacts run
+                                  -- all server JS on Node 22+ already; this covers pre-2026 builds.
 
 files {
     'web/build/index.html',       -- only if UI
@@ -93,7 +92,9 @@ files {
 - Sensitive config (webhooks, keys) only server-side, and read from a convar with `set`.
   **Never `setr`** — that replicates the value to every client, readable from the F8 console.
 - `nui_callback_strict_mode 'true'` whenever there is a `ui_page`. Not optional.
-- `node_version '22'` whenever the resource ships server-side JavaScript.
+- `node_version '22'` whenever the resource ships server-side JavaScript (harmless on current
+  artifacts, protective on old ones).
+- Exactly ONE `ui_page` — `nui_callback_strict_mode` is ignored when more than one is declared.
 - Omit any block the resource does not use.
 - `.luarc.json` always present (see `templates/architecture.md`).
 
@@ -104,6 +105,11 @@ Ask which build the server runs when it matters; when unknown, generate code tha
 ```lua
 -- game 'gta5' covers both builds. Differences that affect generated code:
 ```
+- **Enhanced runs Lua 5.5**, Legacy 5.4. Never assign to a `for` control variable (`i`, or `k` in `k, v`: compile error in 5.5),
+  and define `__le` explicitly on metatables compared with `<=`.
+- **`GetResourceState` can answer `loaded`** on Enhanced where Legacy says `starting` or `stopped`.
+  Compare against `'started'` only.
+- **Cross-resource NUI callbacks are blocked by default.** Offer an export instead.
 - **Pure mode is always on** under Enhanced and cannot be disabled — do not generate client
   files that assume modified client assets.
 - **Resource builders are unsupported** under Enhanced. Ship a prebuilt `web/build`, never a

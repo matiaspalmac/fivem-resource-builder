@@ -4,7 +4,7 @@
 enough to read end to end in a minute.
 
 Every server event resolves `source` server-side, validates its input, bounds the quantity *and*
-sanity-checks the computed total (lua54 integers wrap silently), rate-limits, locks against dupes,
+sanity-checks the computed total (integers wrap silently), rate-limits, locks against dupes,
 reads the price from config and never from the client, checks proximity, and cleans up on
 `playerDropped`. The client thread is two-tier so it costs nothing while you are away from the shop.
 

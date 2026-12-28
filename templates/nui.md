@@ -18,9 +18,9 @@ the UI is built without launching the game.
     "start:game": "vite build --watch",
     "preview": "vite preview"
   },
-  "dependencies": { "react": "^19", "react-dom": "^19", "zustand": "^4" },
+  "dependencies": { "react": "^19", "react-dom": "^19", "zustand": "^5" },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4", "typescript": "^5", "vite": "^5",
+    "@vitejs/plugin-react": "^6", "typescript": "^5", "vite": "^8",
     "tailwindcss": "^3", "postcss": "^8", "autoprefixer": "^10",
     "@types/react": "^19", "@types/react-dom": "^19", "prettier": "^3"
   }
@@ -56,9 +56,10 @@ cd web && npm ci --ignore-scripts && npm run build
 dependency genuinely needs its install script, that is worth knowing about explicitly.
 
 > **Server-side JS is a different risk class.** A NUI bundle runs inside CEF. A `server_script`
-> written in JS runs with the server process's privileges — filesystem, network, child processes.
-> If you generate one, add `node_version '22'` to the manifest (FiveM defaults to Node 16.x, long
-> EOL) and keep its dependency tree minimal and reviewed.
+> written in JS runs in the server's Node runtime — network, convars, its own files, and (with a
+> server.cfg grant) child processes and other resources' files.
+> If you generate one, add `node_version '22'` to the manifest (current artifacts already run Node 22; it keeps older
+> builds off EOL Node 16) and keep its dependency tree minimal and reviewed.
 
 ## utils/misc.ts
 ```ts

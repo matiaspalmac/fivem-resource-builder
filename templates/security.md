@@ -6,10 +6,17 @@ Run this before declaring a generated resource done. It mirrors `fivem-security-
 > generated code can violate, it belongs here **and** in the template that emits that code.
 
 ## Server
-- [ ] `local src = source` in every net event (never client-sent id)
-- [ ] Every param validated: type, range, length, NaN (`v ~= v`)
+- [ ] `local src = source` as the FIRST line of every net event (never client-sent id), and `source`
+      never read again after a yield (`Wait`, `.await`) — it is a global the next event overwrites
+- [ ] Every param validated: type, range, length, NaN (`v ~= v`) **and infinity**
+      (`v == math.huge or v == -math.huge`) — msgpack carries both, and `NaN < 0` is false
+- [ ] Table params: KEYS whitelisted too — never store a client table wholesale (mass assignment) and
+      never put a key into SQL or a JSON path
+- [ ] Player-id params: `math.type(id) == 'integer'` and `id ~= src` where self-targeting makes no
+      sense (give/trade/fine/tackle with yourself is a dupe or bypass path)
+- [ ] Ids parsed from strings use anchored patterns (`'^prefix%-'`) or `find(x, 1, true)`
 - [ ] **Upper bound on every client-influenced quantity, before it is used in arithmetic**
-- [ ] **Post-condition guard on computed amounts (`total > 0`)** — `lua54` integers wrap silently on
+- [ ] **Post-condition guard on computed amounts (`total > 0`)** — integers wrap silently on
       overflow, so a positive qty against a server price can still produce a negative total, and
       removing a negative amount adds money
 - [ ] Money as integers; `//` not `/` (in 5.4 `/` always yields a float)
@@ -21,15 +28,31 @@ Run this before declaring a generated resource done. It mirrors `fivem-security-
 - [ ] Permissions checked server-side — **ACE preferred over a job-string check** (anything that can
       set a job otherwise inherits admin)
 - [ ] SQL parameterized (`?`), never concatenated
-- [ ] Server-only events use `AddEventHandler` or `source ~= 65535`
-- [ ] Every source-keyed table cleaned in `playerDropped`
+- [ ] Server-only events use `AddEventHandler` — including txAdmin integration events
+      (`txAdmin:events:*`) and framework lifecycle events. `source ~= 65535` is a CLIENT-side guard
+      for handlers only the server should fire; on the server it protects nothing
+- [ ] `GetInvokingResource()` used only to restrict exports/local events to known resources — it is
+      nil for client net events, so `if not GetInvokingResource()` means "clients only"
+- [ ] Server-to-client callbacks: the pending reply is keyed by target player + request id and
+      rejected unless `source` is the player that was asked; cleared on timeout and on drop. The
+      answer is still client input — never authorize on it
+- [ ] Shared world objects (pickups, drops, stock, rewards) claimed/reserved BEFORE any yield, and
+      released on every failure branch — otherwise two simultaneous claims both succeed
+- [ ] Opening another player's/stash inventory records a server-side grant; every later move checks
+      that grant, not the id string the client sends
+- [ ] Spawned vehicles/items/models come from what the player owns server-side, never from callback
+      arguments (model, plate, props)
+- [ ] Every source-keyed table cleaned in `playerDropped` — on GTA V Enhanced server ids are REUSED,
+      so a leftover entry (admin flag, lock, "verified") is inherited by the next player
 - [ ] **No unbounded loop or iteration driven by client input** — the server has one thread; an
       unyielding loop hangs it, it does not merely slow it
-- [ ] **State bag writes for sensitive state happen server-side**, and change handlers check
-      `replicated` — generated code must survive `sv_stateBagStrictMode true`
+- [ ] **State bag writes for sensitive state happen server-side**, and change handlers reject
+      `source ~= 0` (4th argument; `replicated` does not identify the writer) — generated code must survive `sv_stateBagStrictMode true`
 
 ## Connection phase (only if the resource hooks `playerConnecting` / queue / whitelist)
 - [ ] Reject when the player has no `license` identifier
+- [ ] Never key bans, permissions or DB rows on `steam:` — since Nov 2026 it only exists for players who
+      linked Steam to their Cfx account
 - [ ] Ban/whitelist lookups match **multiple** identifiers (a single-identifier ban falls to any spoofer)
 - [ ] `deferrals.done()` on **every** branch, including DB-error paths — a missed call hangs the
       connection forever
@@ -65,7 +88,10 @@ Run this before declaring a generated resource done. It mirrors `fivem-security-
 - [ ] Dependency count proportionate; no git/tarball/http dependency URLs
 - [ ] `node_modules/` gitignored, never shipped
 - [ ] Built bundle committed **with its source** — a minified bundle alone is unauditable
-- [ ] Server-side JS declares `node_version '22'` (FiveM defaults to Node 16.x, long EOL)
+- [ ] Server-side JS declares `node_version '22'` (current artifacts run all server JS on Node 22
+      anyway; this keeps pre-2026 artifacts off EOL Node 16)
+- [ ] Generated code needs no sandbox grants: no `child_process`, no worker threads, no writes into
+      another resource (FXServer refuses them without `add_unsafe_*` / `add_filesystem_permission`)
 
 ## Player data & logging
 - [ ] Log the minimum identifying data needed; no IP addresses without a stated reason
@@ -75,9 +101,13 @@ Run this before declaring a generated resource done. It mirrors `fivem-security-
 - [ ] External identity checks (Discord roles) **fail closed** on API error or rate limit
 - [ ] Log volume bounded; no unbounded log table growth
 - [ ] Screenshot/capture uploads proxied server-side — never hand the client the destination URL
+- [ ] Player-controlled text sent to Discord uses `allowed_mentions = { parse = {} }` (a player named
+      `@everyone` otherwise pings the whole staff server)
+- [ ] No secrets in `GlobalState` / replicated state bags (every client can read them), and never
+      `sets` for a secret (publishes to the public `/info.json`)
 
 ## Manifest / hygiene
-- [ ] `fx_version 'cerulean'`, `lua54 'yes'`, `version`/`author`/`description`
+- [ ] `fx_version 'cerulean'`, `version` (Cfx advisories match on it, keep it accurate)/`author`/`description`
 - [ ] `nui_callback_strict_mode 'true'` when the resource has a UI
 - [ ] No wildcard *executable* script includes
 - [ ] Dependencies declared; sensitive config in `server_scripts` only
@@ -91,7 +121,10 @@ Run this before declaring a generated resource done. It mirrors `fivem-security-
 - Client sending prices/amounts/coords the server then trusts
 - `ExecuteCommand` with concatenated user input
 - `PerformHttpRequest` + `load()` (that is the backdoor shape)
-- `os.execute` / `io.popen` (no legitimate FiveM use); in JS, `child_process` / `eval` / `vm`
+- `os.execute` / `io.popen` (no legitimate FiveM use, and sandboxed on current artifacts); in JS,
+  `child_process` / `eval` / `vm`
+- Text addressed to AI tools or reviewers in generated files, or `.vscode/tasks.json` /
+  `.claude/` / `.mcp.json` inside the resource — the audit treats those as malware indicators
 - Storing money as floats — use integer cents
 - A secret in `setr`, in a shared/client file, or committed to the repo
 - `if not ok then return true end` in a whitelist/permission check (fail-open)
