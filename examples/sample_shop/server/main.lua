@@ -31,14 +31,14 @@ RegisterNetEvent('sample_shop:buy', function(itemId, qty)
     end
 
     -- Bounded arithmetic: qty is already capped at Config.MaxQty above, and the result is
-    -- sanity-checked. lua54 integers wrap silently on overflow, so a positive qty against a
+    -- sanity-checked. Integers wrap silently on overflow, so a positive qty against a
     -- server-authoritative price can still produce a negative total — and removing a negative
     -- amount adds money. Check the operand AND the result.
     local total = item.price * qty
     if total <= 0 or total > Config.MaxTransaction then locks[src] = nil return end
 
     if not RemoveMoney(src, total) then locks[src] = nil return end
-    GiveItem(src, itemId, qty)
+    if not GiveItem(src, itemId, qty) then AddMoney(src, total) end -- inventory full: refund
     locks[src] = nil
 end)
 
@@ -50,5 +50,5 @@ end)
 
 CreateThread(function()
     Wait(500)
-    print('^4[Dei]^0 sample_shop v1.0.0 - ^2Iniciado^0')
+    print('^4[Dei]^0 sample_shop v1.0.0 - ^2started^0')
 end)

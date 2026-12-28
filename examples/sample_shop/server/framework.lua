@@ -20,7 +20,7 @@ end
 
 -- Returns true on success; checks balance, server-side.
 function RemoveMoney(src, amount)
-    if type(amount) ~= 'number' or amount <= 0 then return false end
+    if type(amount) ~= 'number' or amount ~= amount or amount <= 0 then return false end
     local p = GetPlayer(src)
     if not p then return false end
     if FW == 'esx' then
@@ -32,9 +32,23 @@ function RemoveMoney(src, amount)
     return false
 end
 
-function GiveItem(src, item, qty)
+-- Refund path: puts back what RemoveMoney took.
+function AddMoney(src, amount)
     local p = GetPlayer(src)
     if not p then return end
-    if FW == 'esx' then p.addInventoryItem(item, qty)
-    elseif FW == 'qb' then p.Functions.AddItem(item, qty) end
+    if FW == 'esx' then p.addMoney(amount)
+    elseif FW == 'qb' then p.Functions.AddMoney('cash', amount) end
+end
+
+-- Returns true only if the player really received the item.
+function GiveItem(src, item, qty)
+    local p = GetPlayer(src)
+    if not p then return false end
+    if FW == 'esx' then
+        if not p.canCarryItem(item, qty) then return false end
+        p.addInventoryItem(item, qty); return true
+    elseif FW == 'qb' then
+        return p.Functions.AddItem(item, qty) and true or false
+    end
+    return false
 end
