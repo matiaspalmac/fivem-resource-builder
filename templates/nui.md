@@ -18,9 +18,9 @@ the UI is built without launching the game.
     "start:game": "vite build --watch",
     "preview": "vite preview"
   },
-  "dependencies": { "react": "^19", "react-dom": "^19", "zustand": "^4" },
+  "dependencies": { "react": "^19", "react-dom": "^19", "zustand": "^5" },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4", "typescript": "^5", "vite": "^5",
+    "@vitejs/plugin-react": "^6", "typescript": "^5", "vite": "^8",
     "tailwindcss": "^3", "postcss": "^8", "autoprefixer": "^10",
     "@types/react": "^19", "@types/react-dom": "^19", "prettier": "^3"
   }
