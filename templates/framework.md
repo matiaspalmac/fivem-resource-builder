@@ -12,8 +12,9 @@ Pattern: detect the framework ONCE, load the matching module, expose ONE unified
 -- shared/bridge/init.lua
 local framework =
     GetResourceState('es_extended') == 'started' and 'esx' or
+    GetResourceState('qbx_core') == 'started' and 'qbox' or   -- before qb-core: it provides 'qb-core'
     GetResourceState('qb-core') == 'started' and 'qb' or
-    GetResourceState('ox_core') == 'started' and 'qbox' or
+    GetResourceState('ox_core') == 'started' and 'ox' or      -- its own framework, not Qbox
     GetResourceState('ND_Core') == 'started' and 'nd' or 'standalone'
 
 if framework == 'standalone' then
@@ -68,7 +69,11 @@ end
 return bridge
 ```
 
-`shared/bridge/qb.lua`, `qbox.lua`, `nd.lua` implement the same contract.
+`shared/bridge/qb.lua`, `qbox.lua`, `ox.lua`, `nd.lua` implement the same contract. Generate only the
+ones the user needs, and drop the others from the detection chain.
+
+`giveItem` must report the truth: return `false` when the player cannot carry the item
+(`canCarryItem` on ESX, the `AddItem` return value on QBCore/Qbox) so the caller can refund.
 
 ## Usage from anywhere
 

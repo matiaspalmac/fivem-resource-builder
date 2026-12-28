@@ -47,11 +47,14 @@ callback.register('shop:buy', function(source, itemId, qty)
     end
 
     local total = item.price * qty
-    if total <= 0 or total > Config.MaxTransaction then            -- post-condition guard (lua54 wraps)
+    if total <= 0 or total > Config.MaxTransaction then            -- post-condition guard (integers wrap)
         locks[src] = nil return false
     end
     if not Framework.removeMoney(src, 'bank', total) then locks[src] = nil return false end
-    Framework.giveItem(src, itemId, qty)                -- atomic: deduct then give
+    if not Framework.giveItem(src, itemId, qty) then     -- inventory full: refund, never keep the money
+        Framework.addMoney(src, 'bank', total)
+        locks[src] = nil return false
+    end
     locks[src] = nil
     return true
 end)
@@ -162,7 +165,7 @@ only when the project actually has ox_lib.
 
 ## Money arithmetic (bound BEFORE you multiply)
 
-`lua54 'yes'` means 64-bit integers that **wrap silently on overflow** — no error, no clamp. A
+Lua 5.4+ integers are 64-bit and **wrap silently on overflow** — no error, no clamp. A
 validated-positive quantity against a server-authoritative price can still mint money:
 
 ```lua

@@ -16,7 +16,7 @@ Run this before declaring a generated resource done. It mirrors `fivem-security-
       sense (give/trade/fine/tackle with yourself is a dupe or bypass path)
 - [ ] Ids parsed from strings use anchored patterns (`'^prefix%-'`) or `find(x, 1, true)`
 - [ ] **Upper bound on every client-influenced quantity, before it is used in arithmetic**
-- [ ] **Post-condition guard on computed amounts (`total > 0`)** — `lua54` integers wrap silently on
+- [ ] **Post-condition guard on computed amounts (`total > 0`)** — integers wrap silently on
       overflow, so a positive qty against a server price can still produce a negative total, and
       removing a negative amount adds money
 - [ ] Money as integers; `//` not `/` (in 5.4 `/` always yields a float)
@@ -46,11 +46,13 @@ Run this before declaring a generated resource done. It mirrors `fivem-security-
       so a leftover entry (admin flag, lock, "verified") is inherited by the next player
 - [ ] **No unbounded loop or iteration driven by client input** — the server has one thread; an
       unyielding loop hangs it, it does not merely slow it
-- [ ] **State bag writes for sensitive state happen server-side**, and change handlers check
-      `replicated` — generated code must survive `sv_stateBagStrictMode true`
+- [ ] **State bag writes for sensitive state happen server-side**, and change handlers reject
+      `source ~= 0` (4th argument; `replicated` does not identify the writer) — generated code must survive `sv_stateBagStrictMode true`
 
 ## Connection phase (only if the resource hooks `playerConnecting` / queue / whitelist)
 - [ ] Reject when the player has no `license` identifier
+- [ ] Never key bans, permissions or DB rows on `steam:` — since Nov 2026 it only exists for players who
+      linked Steam to their Cfx account
 - [ ] Ban/whitelist lookups match **multiple** identifiers (a single-identifier ban falls to any spoofer)
 - [ ] `deferrals.done()` on **every** branch, including DB-error paths — a missed call hangs the
       connection forever
@@ -105,7 +107,7 @@ Run this before declaring a generated resource done. It mirrors `fivem-security-
       `sets` for a secret (publishes to the public `/info.json`)
 
 ## Manifest / hygiene
-- [ ] `fx_version 'cerulean'`, `lua54 'yes'`, `version`/`author`/`description`
+- [ ] `fx_version 'cerulean'`, `version` (Cfx advisories match on it, keep it accurate)/`author`/`description`
 - [ ] `nui_callback_strict_mode 'true'` when the resource has a UI
 - [ ] No wildcard *executable* script includes
 - [ ] Dependencies declared; sensitive config in `server_scripts` only
