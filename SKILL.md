@@ -21,7 +21,7 @@ Never generate insecure code, and never generate amateur architecture. Two pilla
 
 1. **Secure by default.** Every server event/callback already has: `local src = source`,
    full input validation, **bounded arithmetic** (upper-bound the operand, sanity-check the
-   result — `lua54` integers wrap silently), rate limiting, mutex on money/item ops,
+   result — integers wrap silently), rate limiting, mutex on money/item ops,
    server-authoritative prices, proximity checks, ACE for admin rather than job strings, and
    `playerDropped` cleanup. Every client thread uses conditional `Wait`. Every resource has
    `onResourceStop` cleanup. Secrets go in `set` convars, never `setr`. Shared state is written
@@ -90,7 +90,8 @@ The ecosystem moves fast — confirm names/APIs via Reference Lookup before depe
 **Frameworks** (player/money/job/identity):
 - **ESX Legacy** (`es_extended`) — largest existing codebase.
 - **QBCore** (`qb-core`) — very common on newer servers.
-- **Qbox** (`qbx_core`, built on `ox_core`) — modern QB successor.
+- **Qbox** (`qbx_core`) — modern QB successor. It provides `qb-core`, so detect `qbx_core` first.
+- **ox_core** (`ox_core`) — a separate framework, not Qbox.
 - **ND_Core** (`ND_Core`); **standalone** (no framework) — the default.
 - RedM (`game 'rdr3'`): **VORP**, **RSG**, **RedEM**.
 
@@ -140,7 +141,7 @@ After building, print:
 ## Quality Bar
 
 - Spanish UI strings / comments only if the project already does; otherwise English.
-- `fx_version 'cerulean'`, `lua54 'yes'`, semantic `version`, declared `author`/`description`/dependencies.
+- `fx_version 'cerulean'` (no `lua54`: deprecated, always 5.4+), semantic `version`, declared `author`/`description`/dependencies.
 - `nui_callback_strict_mode 'true'` whenever there is a `ui_page`, with exactly ONE `ui_page`
   (FiveM ignores the opt-in otherwise). `node_version '22'` when the resource ships server-side JS —
   current artifacts already run all server JS on Node 22 and ignore it, but it keeps pre-2026

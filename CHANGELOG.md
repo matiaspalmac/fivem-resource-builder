@@ -1,13 +1,24 @@
 # Changelog
 
 
-## [1.2.0] — 2026-10-11
+## [1.2.0] — 2026-12-28
 
 Re-sync with `fivem-security-audit` v1.3.0, which re-verified every platform claim against the
 FXServer source. Two of this skill's rules were wrong and one template contradicted its own
 checklist.
 
 ### Fixed
+- **Generated shops could charge without delivering.** The buy skeleton ignored a failed `giveItem`
+  after taking the money. It now refunds, in the template and in `sample_shop`.
+- **Qbox detection loaded the wrong bridge.** `qbx_core` provides `qb-core`, so it must be tested first.
+  Qbox was also mapped to `ox_core`, which is a separate framework.
+- **State bag handlers were told to check `replicated`**, which is `true` for server writes too. The
+  writer is the 4th argument, `source`.
+- NUI template moved to Vite 8 and Zustand 5; the generated set installs and builds with no known advisories.
+- The TypeScript manifest was missing `nui_callback_strict_mode`, and its built output was marked
+  gitignored although the resource cannot run without it.
+- The generated CI ran a third-party action from a moving branch. It is now pinned to a commit.
+- `sample_shop` declared a hard `es_extended` dependency while auto-detecting the framework.
 - **`source ~= 65535` was prescribed for server-only events.** It is a client-side guard; on the
   server, the protection is registering with `AddEventHandler`. Fixed in the checklist and in
   `templates/server.md`.
@@ -21,6 +32,9 @@ checklist.
 - The N+1 guidance now builds one `?` per value instead of implying `IN (?)` takes a list.
 
 ### Added
+- GTA V Enhanced differences: Lua 5.5 loop variables, `loaded` resource state, strict NUI callbacks.
+- `lua54 'yes'` is no longer generated (deprecated since June 2025). Steam identifiers are never used as
+  a key.
 - Checklist parity with audit 1.11/1.25/1.26: server-to-client callback replies bound to the asked
   player (with a template), internal and txAdmin events never net-registered, `GetInvokingResource()`
   semantics, Enhanced id reuse.
